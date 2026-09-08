@@ -17,17 +17,25 @@ on:
         type: string
 
 permissions:
-  contents: write   # 创建 Release 必须有写权限
+  contents: write
 
 jobs:
   publish-release:
     runs-on: ubuntu-latest
     steps:
-      - name: 下载指定文件
+      - name: 解析文件名并下载
+        id: download
         run: |
-          echo "正在从 ${{ inputs.download_url }} 下载文件..."
-          curl -L -o downloaded_asset "${{ inputs.download_url }}"
-          ls -lh downloaded_asset
+          URL="${{ inputs.download_url }}"
+          # 从 URL 路径中取出文件名，并去掉可能存在的查询参数（?xxx=yyy）
+          FILENAME=$(basename "$URL" | cut -d'?' -f1)
+          echo "解析到的文件名: $FILENAME"
+
+          curl -L -o "$FILENAME" "$URL"
+          ls -lh "$FILENAME"
+
+          # 把文件名传递给后续步骤使用
+          echo "filename=$FILENAME" >> "$GITHUB_OUTPUT"
 
       - name: 发布 Release
         uses: softprops/action-gh-release@v3
@@ -35,6 +43,6 @@ jobs:
           tag_name: ${{ inputs.tag_name }}
           name: ${{ inputs.tag_name }}
           body: ${{ inputs.release_notes }}
-          files: downloaded_asset
+          files: ${{ steps.download.outputs.filename }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
