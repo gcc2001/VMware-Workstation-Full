@@ -1,0 +1,40 @@
+name: Download and Publish Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      download_url:
+        description: '要下载的文件的 URL 地址'
+        required: true
+        type: string
+      release_notes:
+        description: 'Release 说明信息（支持 Markdown）'
+        required: true
+        type: string
+      tag_name:
+        description: '发布的 Release 标签名（如 v1.0.0），必填'
+        required: true
+        type: string
+
+permissions:
+  contents: write   # 创建 Release 必须有写权限
+
+jobs:
+  publish-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 下载指定文件
+        run: |
+          echo "正在从 ${{ inputs.download_url }} 下载文件..."
+          curl -L -o downloaded_asset "${{ inputs.download_url }}"
+          ls -lh downloaded_asset
+
+      - name: 发布 Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ inputs.tag_name }}
+          name: ${{ inputs.tag_name }}
+          body: ${{ inputs.release_notes }}
+          files: downloaded_asset
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
